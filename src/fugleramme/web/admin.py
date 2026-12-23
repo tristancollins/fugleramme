@@ -57,6 +57,7 @@ from ..names import (
 from ..render.collage import KEY_LIMIT, NO_LIMIT, RANKINGS, by_species
 from ..render.fonts import FONTS, LABEL_SIZES, face, load, needs_shaping
 from ..render.packing import LAYOUTS
+from ..render.page import SECOND_SIZES
 from ..settings import (
     ALL_TIME,
     DEFAULT_LIMIT,
@@ -721,6 +722,7 @@ def display_tab(
         face_note=said.get(settings.primary_language) or said.get(settings.secondary_language, ""),
         fonts=[(key, font[0]) for key, font in FONTS.items()],
         label_sizes=[(key, size[0]) for key, size in LABEL_SIZES.items()],
+        second_sizes=[(pct, f"{pct}%") for pct in SECOND_SIZES],
         styles=[(style, _display_name(style)) for style in available_styles(ctx.images_dir)],
         style=ctx.style,
         perch_regions=regions,

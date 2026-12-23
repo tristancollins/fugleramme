@@ -294,7 +294,12 @@ def test_a_long_plate_caption_shrinks_into_its_window(tmp_path, images):
 def test_the_key_carries_what_the_page_is_drawn_from(tmp_path, images, source):
     detections = source(rows=[_row(1, BLACKBIRD, 1)])
     base = _ctx(detections, images, tmp_path, "latest")
-    for change in ({"show_names": False}, {"label_font": "bitter"}, {"label_size": "large"}):
+    for change in (
+        {"show_names": False},
+        {"label_font": "bitter"},
+        {"label_size": "large"},
+        {"second_size": 60},
+    ):
         assert modes.state_key(
             _ctx(detections, images, tmp_path, "latest", **change)
         ) != modes.state_key(base)

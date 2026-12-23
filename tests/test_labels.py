@@ -651,3 +651,22 @@ def test_a_mark_is_drawn_in_the_face_its_line_is_set_in(name):
     drawn_in = mark.call_args.args[0]
     assert (drawn_in.path, drawn_in.size) == (face.path, face.size)
     assert collage._line_width(name + NEW, font) == face.getlength(name) + page.mark_room(face)
+
+
+def test_a_smaller_second_language_takes_less_ink(crowded):
+    """`second` sets the second line's share of the name; the floor still holds it readable."""
+
+    def ink(second: float) -> int:
+        page = render_collage(
+            crowded(3),
+            (800, 600),
+            show_names=True,
+            label_size="large",
+            label_text=lambda name: f"Blackbird\n({name})",
+            textured=False,
+            second=second,
+        )
+        return int((np.asarray(page) == PANEL_INK).all(axis=2).sum())
+
+    assert ink(0.5) < ink(SECOND_LANGUAGE)
+    assert second_share(40, 1200, 1200, 0.1) == pytest.approx(MIN_LABEL_PX / 40)

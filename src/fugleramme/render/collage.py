@@ -43,6 +43,7 @@ from .page import (
     MIN_LABEL_PX,
     NEW,
     NO_MARGIN,
+    SECOND_LANGUAGE,
     Edges,
     blank,
     corners,
@@ -475,6 +476,7 @@ def render_collage(
     name_key_first: bool = False,
     keep_out: Edges = NO_MARGIN,
     perch_margin: Edges = NO_MARGIN,
+    second: float = SECOND_LANGUAGE,
 ) -> Image.Image:
     """Composite the given (name, image) entries into a tightly packed collage.
 
@@ -491,6 +493,7 @@ def render_collage(
     keep_out: how far in from each edge of the page the birds keep off its corners, as
         fractions of the short side.
     perch_margin: the paper the empty-page perch keeps inside, where that leaves it less room.
+    second: a second language's size against the name's, before `second_share`'s floor.
     """
     canvas = blank(resolution, textured)
 
@@ -512,6 +515,7 @@ def render_collage(
             glass,
             spotlight,
             name_key_first,
+            second,
         )
         return canvas
 
@@ -531,10 +535,11 @@ def render_collage(
         label_text,
         layout,
         margin,
-        _with_second(text_room, _PACK_SHORT, glass),
+        _with_second(text_room, _PACK_SHORT, glass, second),
         spotlight,
         glass,
         keep_out,
+        second,
     )
     # Names last: halos feather past the collision mask, so a name drawn inline
     # with the birds would be washed over by the next neighbour.
@@ -542,15 +547,15 @@ def render_collage(
         font = fonts.load(font_key, max(1, round(used_px * scale)))
         texts = {p.index: label_text(names[p.index]) for p in placed}
         held = names.index(spotlight) if spotlight in names else None
-        mask_of = _with_second(text_mask, min(resolution), glass)
+        mask_of = _with_second(text_mask, min(resolution), glass, second)
         _stamp_labels(canvas, placed, texts, font, scale, (0, 0), textured, mask_of, held)
     return canvas
 
 
-def _with_second(draw: Callable[..., Image.Image], short: int, glass: int) -> _Mask:
+def _with_second(draw: Callable[..., Image.Image], short: int, glass: int, share: float) -> _Mask:
     """`draw` with a second language at its share of the size it is drawn at."""
     return lambda text, font, flat: draw(
-        text, font, flat, second=second_share(font.size, short, glass)
+        text, font, flat, second=second_share(font.size, short, glass, share)
     )
 
 
@@ -570,6 +575,7 @@ def _draw_birds(
     spotlight: str | None = None,
     glass: int = _PACK_SHORT,
     keep_out: Edges = NO_MARGIN,
+    second: float = SECOND_LANGUAGE,
 ) -> tuple[tuple[_Placed, ...], int]:
     """Pack the birds into a `pack` box and draw them at `origin`, `scale`
     times larger, labels reserved but not drawn. Returns the placements and
@@ -591,6 +597,7 @@ def _draw_birds(
         spotlight,
         glass,  # how small a second language may get
         keep_out,  # how far in the birds keep off the corners
+        second,  # and how large it is set
     )
     placed, used_px = _placements(
         key,
@@ -674,12 +681,13 @@ def _fit_key(
     box: tuple[int, int, int, int],
     glass: int | None = None,
     first: bool = False,
+    share: float = SECOND_LANGUAGE,
 ) -> tuple[_Key, tuple[int, int, int, int]]:
     """Lay the key out in pack pixels below a portrait page's birds or right of a
     landscape one's - above or left of them when it goes `first` - shrinking its
     type until it takes no more than `_KEY_SHARE` of the page. Returns the key and
     the box left for the birds. With the `glass` the page is for, a second
-    language is set at its share (`second_share`)."""
+    language is set at `share` (`second_share`)."""
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
     stacked = bh > bw
@@ -692,7 +700,7 @@ def _fit_key(
         num_w = math.ceil(font.getlength(f"{len(texts)}."))
         space = round(px * 0.4)
         gutter = round(px * 1.2)
-        second = second_share(px, _PACK_SHORT, glass) if glass else 1.0
+        second = second_share(px, _PACK_SHORT, glass, share) if glass else 1.0
         under = fonts.resized(font, max(1, round(px * second)))
         widest = max(
             _line_width(part, under if k else font) for t in texts for k, part in enumerate(t)
@@ -771,6 +779,7 @@ def _draw_keyed(
     glass: int,
     spotlight: str | None = None,
     key_first: bool = False,
+    second: float = SECOND_LANGUAGE,
 ) -> None:
     """The birds with a number each, and their names in a key. The key is fitted
     in pack pixels like the birds, so every output of one page gets one layout."""
@@ -779,7 +788,13 @@ def _draw_keyed(
     pw, ph = round(w / scale), round(h / scale)
     texts = [label_text(name).split("\n") for name, _ in kept]
     key, (bx0, by0, bx1, by1) = _fit_key(
-        texts, font_key, label_px(pw, ph, label_size), margin.window((pw, ph)), glass, key_first
+        texts,
+        font_key,
+        label_px(pw, ph, label_size),
+        margin.window((pw, ph)),
+        glass,
+        key_first,
+        second,
     )
 
     # Numbering waits on the pack, so every bird reserves room for any number.
@@ -809,7 +824,9 @@ def _draw_keyed(
 
     pad = max(1, round(key.px * scale))  # also room for the italic's overhang, cropped off below
     font = fonts.load(font_key, pad)
-    under = fonts.resized(font, max(1, round(pad * second_share(key.px, _PACK_SHORT, glass))))
+    under = fonts.resized(
+        font, max(1, round(pad * second_share(key.px, _PACK_SHORT, glass, second)))
+    )
     ascent = font.getmetrics()[0]
     ax0, ay0, ax1, ay1 = (round(v * scale) for v in key.area)
     mask = Image.new(flat_mode(not textured), (ax1 - ax0 + 2 * pad, ay1 - ay0 + 2 * pad), 0)

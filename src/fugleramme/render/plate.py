@@ -59,11 +59,12 @@ def render_plate(
     margin: Edges = _PLATE_EDGES,
     keep_out: Edges = NO_MARGIN,
     perch_margin: Edges = NO_MARGIN,
+    second: float = SECOND_LANGUAGE,
 ) -> Image.Image:
     """The page for one bird, or the empty perch when there is none to draw. `margin` is
     the paper round the bird and its name, `keep_out` how far in from each edge they keep
     off the page's corners, and `perch_margin` the paper the perch keeps inside, all
-    fractions of the short side."""
+    fractions of the short side. `second` sizes a second language against the name."""
     width, height = resolution
     canvas = blank(resolution, textured)
     if art_path is None:
@@ -80,7 +81,13 @@ def render_plate(
         x0, y0, x1, y1 = window
         lines = (
             _fitted(
-                name, note, name_px, font_key, not textured, max(1, round((x1 - x0) * name_cap))
+                name,
+                note,
+                name_px,
+                font_key,
+                not textured,
+                max(1, round((x1 - x0) * name_cap)),
+                second,
             )
             if show_names and name
             else []
@@ -150,11 +157,11 @@ def _on_corners(taken: np.ndarray, stamps: list[_Stamp]) -> bool:
 
 
 def _caption(
-    name: str, note: str, name_px: int, font_key: str, flat: bool
+    name: str, note: str, name_px: int, font_key: str, flat: bool, second: float
 ) -> list[tuple[Image.Image, int]]:
     """The name and the note under it, each mask with the gap above it."""
     font = fonts.load(font_key, name_px)
-    lines = [(text_mask(name, font, flat, second=SECOND_LANGUAGE), round(name_px * _NAME_GAP))]
+    lines = [(text_mask(name, font, flat, second=second), round(name_px * _NAME_GAP))]
     if not note:
         return lines
     note_mask = text_mask(note, fonts.load(font_key, round(name_px * _NOTE_SCALE)), flat)
@@ -162,16 +169,22 @@ def _caption(
 
 
 def _fitted(
-    name: str, note: str, name_px: int, font_key: str, flat: bool, width: int
+    name: str,
+    note: str,
+    name_px: int,
+    font_key: str,
+    flat: bool,
+    width: int,
+    second: float,
 ) -> list[tuple[Image.Image, int]]:
     """The caption at `name_px`, or shrunk as one until its widest line fits
     `width`. A face's advance is not exactly proportional to its size, so the
     scaled guess is stepped down until it fits."""
-    lines = _caption(name, note, name_px, font_key, flat)
+    lines = _caption(name, note, name_px, font_key, flat, second)
     widest = max(mask.width for mask, _ in lines)
     px = name_px * width // widest
     while widest > width and px > 1:
-        lines = _caption(name, note, px, font_key, flat)
+        lines = _caption(name, note, px, font_key, flat, second)
         widest = max(mask.width for mask, _ in lines)
         px -= 1
     return lines

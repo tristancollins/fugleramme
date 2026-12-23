@@ -632,3 +632,12 @@ def test_perch_regions_keep_the_known_ones_in_list_order(tmp_path):
     saved = store.update(perch_regions="oceania, atlantis,europe, oceania")
     assert saved.perch_regions == "europe, oceania"
     assert store.update(perch_regions=", ").perch_regions == ""
+
+
+def test_the_second_language_size_defaults_and_is_clamped(tmp_path):
+    path = tmp_path / "s.json"
+    assert SettingsStore(path).get().second_size == 85  # as drawn before it was a setting
+    path.write_text(json.dumps({"second_size": 5}))
+    assert SettingsStore(path).get().second_size == 40
+    path.write_text(json.dumps({"second_size": "big"}))
+    assert SettingsStore(path).get().second_size == 85

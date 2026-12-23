@@ -22,7 +22,9 @@ INK = (30, 30, 30)
 PANEL_INK = (0, 0, 0)  # exact palette black: the dither leaves it alone
 
 MIN_LABEL_PX = 11
-SECOND_LANGUAGE = 0.85  # a second language's line, against the name's size
+SECOND_LANGUAGE = 0.85  # a second language's line, against the name's size, by default
+# The admin's choices for that line, in percent (`settings.second_size`).
+SECOND_SIZES = (40, 50, 60, 70, 85, 100)
 _LINE_SPACING = 0.1  # extra leading between a label's two lines, em
 _PERCH_FILL = 0.7  # of the page's short side
 # Ends a label's first line for a bird new to the station. Drawn as the face's
@@ -84,13 +86,13 @@ def label_px(width: int, height: int, size_key: str) -> int:
     return max(MIN_LABEL_PX, round(min(width, height) * scale))
 
 
-def second_share(px: float, short: int, glass: int) -> float:
+def second_share(px: float, short: int, glass: int, share: float = SECOND_LANGUAGE) -> float:
     """How large a second language is set against a name of `px` on a page whose
-    short side is `short`: SECOND_LANGUAGE, or more where that would leave it under
+    short side is `short`: `share`, or more where that would leave it under
     MIN_LABEL_PX on the glass the page is for, whose short side is `glass`. The pack
     and every output of a page agree on it, since it is a share of the page."""
     floor = MIN_LABEL_PX * short / glass
-    return min(1.0, max(SECOND_LANGUAGE, floor / px))
+    return min(1.0, max(share, floor / px))
 
 
 def trim(path: Path) -> Image.Image:

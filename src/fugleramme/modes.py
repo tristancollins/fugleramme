@@ -47,7 +47,7 @@ from .render.collage import (
     render_collage,
     selected_species,
 )
-from .render.page import NEW, NO_MARGIN, Edges, day_ordinal, perch_of
+from .render.page import NEW, NO_MARGIN, SECOND_LANGUAGE, Edges, day_ordinal, perch_of
 from .render.plate import PLATE_MARGIN, render_plate
 from .render.setup import setup_page
 from .source import Source, Species
@@ -82,6 +82,7 @@ class Context:
     lookback_hours: float
     font_key: str
     label_size: str
+    second_size: float  # a second language against the name; the setting is a percent
     species_limit: int
     ranking: str
     layout: str
@@ -169,6 +170,7 @@ def context(
         lookback_hours=settings.window_hours(),
         font_key=settings.label_font,
         label_size=settings.label_size,
+        second_size=settings.second_size / 100,
         species_limit=_key_limit(settings.species_limit) if keyed else settings.species_limit,
         ranking=settings.ranking,
         layout=settings.layout,
@@ -259,6 +261,7 @@ def _plate(ctx: Context, name: str | None, note: str = "", art: Path | None = No
         margin=ctx.birds_margin(PLATE_MARGIN),
         keep_out=ctx.keep_out(PLATE_MARGIN),
         perch_margin=ctx.perch_margin(),
+        second=ctx.second_size,
     )
 
 
@@ -323,6 +326,7 @@ def _collage(ctx: Context) -> Image.Image:
         ctx.name_key_first,
         NO_MARGIN if ctx.name_key else ctx.keep_out(),
         ctx.perch_margin(),
+        ctx.second_size,
     )
 
 
@@ -463,6 +467,8 @@ def state_key(ctx: Context) -> tuple:
         page,
         # Last, and only with a border, so a frame without one keeps the key it had.
         *((ctx.border.folder.name, ctx.border_inside) if ctx.border else ()),
+        # The same for a second language at other than its default size.
+        *((("second", ctx.second_size),) if ctx.second_size != SECOND_LANGUAGE else ()),
     )
 
 

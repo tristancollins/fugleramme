@@ -35,6 +35,7 @@ from .names import PERCH_REGIONS
 from .render.collage import DEFAULT_MARGIN, DEFAULT_RANKING, NO_LIMIT, RANKINGS
 from .render.fonts import DEFAULT_FONT, DEFAULT_LABEL_SIZE, FONTS, LABEL_SIZES
 from .render.packing import DEFAULT_LAYOUT, LAYOUTS
+from .render.page import SECOND_LANGUAGE, SECOND_SIZES
 from .source import (
     BIRDNET_GO,
     BIRDWEATHER,
@@ -106,6 +107,8 @@ POLL_OPTIONS = (
 # A quarter off each edge already leaves half the page, so margin stops here.
 MARGIN_CEILING = 25
 
+DEFAULT_SECOND_SIZE = round(SECOND_LANGUAGE * 100)
+
 
 def lookback_order(hours: float) -> float:
     """Sort key: ALL_TIME is the longest window, not the shortest, and TODAY
@@ -170,6 +173,7 @@ class Settings:
     secondary_language: str = NONE
     label_font: str = DEFAULT_FONT
     label_size: str = DEFAULT_LABEL_SIZE
+    second_size: int = DEFAULT_SECOND_SIZE  # percent of the name's size
     # Which detector the frame reads: the BirdNET-Go at `detector_url`, or the
     # BirdWeather stations whose pages `detector_station` lists, separated by commas
     # ("" until one is saved; a file from before several were read holds one page).
@@ -427,6 +431,7 @@ def _coerce(raw: dict, base: Settings | None = None) -> Settings:
         secondary_language=_language(raw.get("secondary_language"), d.secondary_language),
         label_font=_one_of(str(raw.get("label_font", d.label_font)), FONTS, d.label_font),
         label_size=_one_of(str(raw.get("label_size", d.label_size)), LABEL_SIZES, d.label_size),
+        second_size=_as_int(raw.get("second_size"), d.second_size, min(SECOND_SIZES), 100),
         detector_kind=_one_of(
             str(raw.get("detector_kind", d.detector_kind)), DETECTOR_KINDS, d.detector_kind
         ),

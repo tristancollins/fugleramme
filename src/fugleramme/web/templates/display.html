@@ -57,6 +57,8 @@
     <select name="label_font">{{ options(fonts, settings.label_font) }}</select></label>
   <label class="sub"><small>Text size</small>
     <select name="label_size">{{ options(label_sizes, settings.label_size) }}</select></label>
+  <label class="sub"><small>Second language size {{ hint("The second language's line, as a share of the name's size. It never goes below the smallest size the panel can draw clearly.") }}</small>
+    <select name="second_size">{{ options(second_sizes, settings.second_size) }}</select></label>
 </div>
 
 <div class="card">
